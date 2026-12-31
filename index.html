@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON DRIFT: OVERDRIVE</title>
+    <script src="https://telegram.org"></script>
+    <script src="https://adsgram.ai"></script>
+    <style>
+        :root {
+            --bg: #07070f;
+            --panel: rgba(16, 18, 34, 0.94);
+            --cyan: #00f3ff;
+            --pink: #ff007f;
+            --purple: #9d00ff;
+            --gold: #ffcc00;
+            --text: #ffffff;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 5;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+        .hud-box {
+            background: rgba(10, 12, 24, 0.78);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 12px;
+            padding: 8px 14px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
+        }
+        .score-val { font-size: 22px; font-weight: 900; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+        .combo-val { font-size: 14px; font-weight: 800; color: var(--pink); }
+        .chips-val { font-size: 16px; font-weight: 800; color: var(--gold); }
+        .screen {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            background: radial-gradient(circle at center, rgba(20, 12, 45, 0.85) 0%, rgba(7, 7, 15, 0.97) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 18px;
+            overflow-y: auto;
+        }
+        .hidden { display: none !important; }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .currency-pill {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 6px 11px;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .icon-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            color: #fff;
+            border-radius: 12px;
+            padding: 7px 11px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .admin-btn {
+            background: linear-gradient(135deg, #ff007f, #9d00ff);
+            border: 1px solid #fff;
+            box-shadow: 0 0 12px rgba(255, 0, 127, 0.6);
+        }
+        .logo-area {
+            text-align: center;
+            margin: 10px 0;
+        }
+        .logo-title {
+            font-size: 34px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 25px rgba(157, 0, 255, 0.5);
+        }
+        .logo-sub {
+            font-size: 11px;
+            letter-spacing: 4px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #bbb;
+            padding: 10px 6px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(157, 0, 255, 0.25));
+            border-color: var(--cyan);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .card h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: var(--cyan);
+            display: flex;
+            justify-content: space-between;
+        }
+        .btn-main {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #07070f;
+            background: linear-gradient(90deg, var(--cyan), #66fcf1);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-main:active { transform: scale(0.97); }
+        .btn-ad {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 800;
+            color: #fff;
+            background: linear-gradient(90deg, var(--pink), var(--purple));
+            box-shadow: 0 0 18px rgba(255, 0, 127, 0.4);
+            cursor: pointer;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-sec {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .item-row:last-child { border-bottom: none; }
+        .item-info { display: flex; flex-direction: column; gap: 2px; }
+        .item-name { font-size: 14px; font-weight: 700; }
+        .item-desc { font-size: 11px; color: #999; }
+        .mini-btn {
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            background: var(--cyan);
+            color: #000;
+        }
+        .mini-btn.equipped { background: #2ecc71; color: #000; }
+        .mini-btn.locked { background: rgba(255,255,255,0.12); color: #fff; }
+        #admin-modal {
+            position: fixed;
+            inset: 14px;
+            z-index: 99;
+            background: #0d0f1d;
+            border: 2px solid var(--pink);
+            border-radius: 18px;
+            padding: 16px;
+            overflow-y: auto;
+            box-shadow: 0 0 40px rgba(255, 0, 127, 0.65);
+        }
+        .switch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 243, 255, 0.94);
+            color: #000;
+            font-weight: 800;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud">
+    <div class="hud-box">
+        <div class="score-val" id="hud-score">0</div>
+        <div class="combo-val" id="hud-combo">x1.0 DRIFT</div>
+    </div>
+    <div class="hud-box" style="text-align: right;">
+        <div class="chips-val">⚡ <span id="hud-chips">0</span></div>
+        <div style="font-size: 11px; color: #aaa;" id="hud-status">УДЕРЖИВАЙ = ЗАНОС</div>
+    </div>
+</div>
+
+<div id="menu-screen" class="screen">
+    <div>
+        <div class="top-bar">
+            <div style="display:flex; gap:6px;">
+                <div class="currency-pill">⚡ <span id="ui-chips">0</span></div>
+                <div class="currency-pill">👑 <span id="ui-crowns">0</span></div>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <button class="icon-btn admin-btn hidden" id="btn-open-admin" onclick="toggleAdmin(true)">⚙️ АДМИН</button>
+                <button class="icon-btn" id="sound-toggle">🔊</button>
+            </div>
+        </div>
+
+        <div class="logo-area">
+            <div class="logo-title">NEON DRIFT</div>
+            <div class="logo-sub">OVERDRIVE EDITION</div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('race')">🏁 ЗАЕЗД</button>
+            <button class="tab-btn" onclick="switchTab('garage')">🏎️ ГАРАЖ</button>
+            <button class="tab-btn" onclick="switchTab('league')">🏆 ЛИГА</button>
+        </div>
+
+        <div id="tab-race">
+            <div class="card">
+                <h3><span>ТВОЙ ПРОФИЛЬ</span> <span id="ui-username" style="color:#fff;">Гонщик</span></h3>
+                <div class="item-row">
+                    <span class="item-desc">Лучший рекорд:</span>
+                    <span class="item-name" style="color:var(--cyan);" id="ui-best">0</span>
+                </div>
+                <div class="item-row">
+                    <span class="item-desc">Активный шлейф:</span>
+                    <span class="item-name" id="ui-active-trail">Кибер-Циан</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><span>ТЮНИНГ ХАРАКТЕРИСТИК</span></h3>
+                <div id="upgrades-list"></div>
+            </div>
+
+            <button class="btn-ad" id="btn-start-boost" onclick="watchAdForBoost()">
+                🎬 СТАРТ С ЩИТОМ + МАГНИТОМ (РЕКЛАМА)
+            </button>
+        </div>
+
+        <div id="tab-garage" class="hidden">
+            <div class="card">
+                <h3><span>НЕОНОВЫЕ ШЛЕЙФЫ ЗА МАШИНОЙ</span></h3>
+                <div id="trails-list"></div>
+            </div>
+            <div class="card">
+                <h3><span>КОРПУСА АВТО</span></h3>
+                <div id="cars-list"></div>
+            </div>
+        </div>
+
+        <div id="tab-league" class="hidden">
+            <div class="card" id="prize-pool-card">
+                <h3><span>🔥 ПРИЗОВОЙ СЕЗОН ЛИГИ</span> <span style="color:var(--gold);">ТОП-100</span></h3>
+                <p class="item-desc" style="margin-bottom:10px;">Набивай очки и копи Короны 👑 за задания и друзей, чтобы подниматься в рейтинге сезона.</p>
+                <div class="item-row">
+                    <span class="item-name">Твой ранг:</span>
+                    <span class="item-name" style="color:var(--pink);" id="ui-rank">Новичок Улиц</span>
+                </div>
+                <div class="item-row">
+                    <span class="item-name">Пригласить друга (+5 👑):</span>
+                    <button class="mini-btn" onclick="inviteFriend()">ПОЗВАТЬ</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><span>ЕЖЕДНЕВНЫЕ БОНУСЫ</span></h3>
+                <div class="item-row">
+                    <div class="item-info">
+                        <span class="item-name">Спонсорский пак</span>
+                        <span class="item-desc">+250 ⚡ и +2 👑 за просмотр</span>
+                    </div>
+                    <button class="mini-btn" onclick="watchAdForPack()">🎬 ЗАБРАТЬ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <button class="btn-main" onclick="startGame(false)">СТАРТ ЗАЕЗДА</button>
+    </div>
+</div>
+
+<div id="gameover-screen" class="screen hidden">
+    <div style="margin-top: 20px;">
+        <div class="logo-title" style="text-align:center; font-size:32px;">АВАРИЯ!</div>
+        <div class="card" style="margin-top:16px;">
+            <div class="item-row">
+                <span class="item-desc">Счет заезда:</span>
+                <span class="score-val" id="go-score">0</span>
+            </div>
+            <div class="item-row">
+                <span class="item-desc">Собрано чипов:</span>
+                <span class="chips-val">+<span id="go-chips">0</span> ⚡</span>
+            </div>
+            <div class="item-row">
+                <span class="item-desc">Макс. комбо:</span>
+                <span class="combo-val" id="go-combo">x1.0</span>
+            </div>
+        </div>
+
+        <button class="btn-ad" id="btn-revive" onclick="watchAdToRevive()">
+            💖 ВТОРАЯ ЖИЗНЬ (ПРОДОЛЖИТЬ ЗА РЕКЛАМУ)
+        </button>
+
+        <button class="btn-ad" id="btn-double" onclick="watchAdToDouble()" style="background: linear-gradient(90deg, #f39c12, #e67e22);">
+            ⚡ УДВОИТЬ НАГРАДУ x2 (РЕКЛАМА)
+        </button>
+
+        <button class="btn-sec" onclick="shareScore()">
+            📤 БРОСИТЬ ВЫЗОВ ДРУГУ В ЧАТ
+        </button>
+    </div>
+
+    <div>
+        <button class="btn-main" onclick="startGame(false)">ЕЩЕ РАЗ</button>
+        <button class="btn-sec" style="margin-top:8px;" onclick="showMenu()">В ГАРАЖ</button>
+    </div>
+</div>
+
+<div id="admin-modal" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="color:var(--pink); font-size:17px;">⚙️ АДМИН-ПАНЕЛЬ (ID: 930626755)</h2>
+        <button class="mini-btn" onclick="toggleAdmin(false)">ЗАКРЫТЬ</button>
+    </div>
+    <div class="switch-row">
+        <span>Реклама включена (AdsGram)</span>
+        <input type="checkbox" id="adm-ads-enabled" checked onchange="saveAdminConfig()">
+    </div>
+    <div class="switch-row">
+        <span>Interstitial (показ каждые N игр)</span>
+        <input type="number" id="adm-inter-freq" value="3" min="0" max="20" style="width:55px; padding:4px; background:#000; color:#fff; border:1px solid #555;" onchange="saveAdminConfig()">
+    </div>
+    <div class="switch-row">
+        <span>Показывать вкладку «Призовой сезон»</span>
+        <input type="checkbox" id="adm-league-enabled" checked onchange="saveAdminConfig()">
+    </div>
+    <div style="margin-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="mini-btn" onclick="adminAddCurrency(5000, 50)">+5000⚡ / +50👑</button>
+        <button class="mini-btn" style="background:var(--pink); color:#fff;" onclick="adminUnlockAll()">ОТКРЫТЬ ВСЁ</button>
+        <button class="mini-btn" style="background:#555; color:#fff;" onclick="adminResetSave()">СБРОС СЕЙВА</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const CONFIG = {
+    adminId: 930626755,
+    rewardedBlockId: "YOUR_REWARDED_BLOCK_ID",
+    interstitialBlockId: "YOUR_INTERSTITIAL_BLOCK_ID",
+    botUsername: "YourGameBot",
+    defaultAdsEnabled: true,
+    defaultInterstitialEvery: 3,
+    defaultLeagueEnabled: true
+};
+
+const tg = window.Telegram?.WebApp;
+if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#07070f');
+    tg.setBackgroundColor('#07070f');
+}
+
+const currentUserId = tg?.initDataUnsafe?.user?.id || 0;
+const isAdminUser = (Number(currentUserId) === Number(CONFIG.adminId));
+
+if (isAdminUser) {
+    document.getElementById('btn-open-admin').classList.remove('hidden');
+}
+
+let AdRewarded = null;
+let AdInterstitial = null;
+if (window.Adsgram) {
+    try {
+        AdRewarded = window.Adsgram.init({ blockId: CONFIG.rewardedBlockId });
+        AdInterstitial = window.Adsgram.init({ blockId: CONFIG.interstitialBlockId });
+    } catch (e) {}
+}
+
+const TRAILS = [
+    { id: 'cyan', name: 'Кибер-Циан', desc: 'Классический неоновый след', color1: '#00f3ff', color2: '#0066ff', price: 0, currency: 'chips' },
+    { id: 'purple_shift', name: 'Ультра-Перелив', desc: 'Фиолетово-пурпурный хамелеон', color1: '#9d00ff', color2: '#ff007f', price: 400, currency: 'chips' },
+    { id: 'plasma_fire', name: 'Плазменный Огонь', desc: 'Раскаленный золотой шлейф', color1: '#ffcc00', color2: '#ff3300', price: 1200, currency: 'chips' },
+    { id: 'toxic_matrix', name: 'Токсик Матрица', desc: 'Кислотно-изумрудный поток', color1: '#00ff66', color2: '#009933', price: 15, currency: 'crowns' },
+    { id: 'overdrive_rainbow', name: 'Гипер-Спектр', desc: 'Переливающийся шлейф чемпиона', color1: 'RAINBOW', color2: '#ffffff', price: 35, currency: 'crowns' }
+];
+
+const CARS = [
+    { id: 's15', name: 'SPECTRE S15', desc: 'Сбалансированный дрифт-корч', body: '#1a1a2e', neon: '#00f3ff', price: 0, currency: 'chips' },
+    { id: 'gtr', name: 'PHANTOM R35', desc: 'Агрессивный обвес +20% к комбо', body: '#240b36', neon: '#c31432', price: 800, currency: 'chips', bonus: 1.2 },
+    { id: 'viper', name: 'HYPERION GT', desc: 'Элитный прототип +35% к комбо', body: '#0f2027', neon: '#ffcc00', price: 25, currency: 'crowns', bonus: 1.35 }
+];
+
+let state = JSON.parse(localStorage.getItem('neon_drift_save')) || {
+    chips: 150,
+    crowns: 2,
+    bestScore: 0,
+    gamesPlayed: 0,
+    sound: true,
+    activeTrail: 'cyan',
+    unlockedTrails: ['cyan'],
+    activeCar: 's15',
+    unlockedCars: ['s15'],
+    upgrades: { grip: 1, magnet: 1, mult: 1 },
+    admin: {
+        adsEnabled: CONFIG.defaultAdsEnabled,
+        interFreq: CONFIG.defaultInterstitialEvery,
+        leagueEnabled: CONFIG.defaultLeagueEnabled
+    }
+};
+
+function saveState() {
+    localStorage.setItem('neon_drift_save', JSON.stringify(state));
+    updateUI();
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(() => t.style.opacity = '0', 2200);
+}
+
+function haptic(type = 'light') {
+    if (tg?.HapticFeedback) {
+        if (type === 'impact') tg.HapticFeedback.impactOccurred('heavy');
+        else if (type === 'collect') tg.HapticFeedback.impactOccurred('light');
+        else if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+    }
+}
+
+let audioCtx = null;
+let engineOsc = null;
+let engineGain = null;
+
+function initAudio() {
+    if (!state.sound) return;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function startEngineSound() {
+    if (!state.sound) return;
+    initAudio();
+    stopEngineSound();
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 55;
+    engineGain.gain.value = 0.04;
+    engineOsc.connect(engineGain);
+    engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+}
+
+function updateEngineSound(speed, isDrifting) {
+    if (!engineOsc || !state.sound) return;
+    const baseFreq = 50 + speed * 4 + (isDrifting ? 28 : 0);
+    engineOsc.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.05);
+    engineGain.gain.setTargetAtTime(isDrifting ? 0.07 : 0.035, audioCtx.currentTime, 0.05);
+}
+
+function stopEngineSound() {
+    if (engineOsc) {
+        try { engineOsc.stop(); engineOsc.disconnect(); } catch (e) {}
+        engineOsc = null;
+    }
+}
+
+function playSfx(type) {
+    if (!state.sound) return;
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'chip') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'nearmiss') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(900, now + 0.18);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
+    } else if (type === 'crash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(25, now + 0.45);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
+    }
+}
+
+function triggerRewardedAd(onReward) {
+    if (!state.admin.adsEnabled) {
+        onReward();
+        return;
+    }
+    if (AdRewarded && CONFIG.rewardedBlockId !== "YOUR_REWARDED_BLOCK_ID") {
+        AdRewarded.show().then((result) => {
+            if (result.done) {
+                haptic('success');
+                onReward();
+            }
+        }).catch(() => showToast("Реклама временно недоступна"));
+    } else {
+        showToast("🎬 Просмотр рекламы (Тест)...");
+        setTimeout(() => {
+            haptic('success');
+            onReward();
+        }, 1000);
+    }
+}
+
+function triggerInterstitialIfNeeded() {
+    if (!state.admin.adsEnabled || state.admin.interFreq <= 0) return;
+    if (state.gamesPlayed % state.admin.interFreq === 0) {
+        if (AdInterstitial && CONFIG.interstitialBlockId !== "YOUR_INTERSTITIAL_BLOCK_ID") {
+            AdInterstitial.show().catch(() => {});
+        } else {
+            showToast("📺 Показ рекламы (каждые " + state.admin.interFreq + " игр)");
+        }
+    }
+}
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let gameActive = false;
+let isHolding = false;
+let player = {};
+let traffic = [];
+let chipsArr = [];
+let trailPoints = [];
+let particles = [];
+let roadOffset = 0;
+let score = 0;
+let runChips = 0;
+let combo = 1.0;
+let maxCombo = 1.0;
+let speed = 6;
+let shieldTimer = 0;
+let magnetTimer = 0;
+let revivedThisRun = false;
+let doubledThisRun = false;
+let shakeTime = 0;
+let hueShift = 0;
+
+window.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+        isHolding = true;
+    }
+});
+window.addEventListener('pointerup', () => isHolding = false);
+window.addEventListener('pointercancel', () => isHolding = false);
+
+function startGame(withBoost = false) {
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('hud').style.display = 'flex';
+
+    const carObj = CARS.find(c => c.id === state.activeCar) || CARS[0];
+    player = {
+        x: W / 2,
+        y: H * 0.76,
+        w: 32,
+        h: 56,
+        vx: 0,
+        angle: 0,
+        dir: 1,
+        car: carObj
+    };
+
+    traffic = [];
+    chipsArr = [];
+    trailPoints = [];
+    particles = [];
+    score = 0;
+    runChips = 0;
+    combo = 1.0;
+    maxCombo = 1.0;
+    speed = 6.5;
+    revivedThisRun = false;
+    doubledThisRun = false;
+    shieldTimer = withBoost ? 600 : 0;
+    magnetTimer = withBoost ? 900 : 0;
+
+    gameActive = true;
+    startEngineSound();
+    requestAnimationFrame(gameLoop);
+}
+
+function watchAdForBoost() {
+    triggerRewardedAd(() => {
+        showToast("🛡️ Щит и Магнит активированы!");
+        startGame(true);
+    });
+}
+
+function watchAdToRevive() {
+    if (revivedThisRun) return;
+    triggerRewardedAd(() => {
+        revivedThisRun = true;
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('hud').style.display = 'flex';
+        traffic = [];
+        shieldTimer = 240;
+        gameActive = true;
+        startEngineSound();
+        requestAnimationFrame(gameLoop);
+    });
+}
+
+function watchAdToDouble() {
+    if (doubledThisRun || runChips <= 0) return;
+    triggerRewardedAd(() => {
+        doubledThisRun = true;
+        state.chips += runChips;
+        runChips *= 2;
+        document.getElementById('go-chips').textContent = runChips;
+        document.getElementById('btn-double').style.opacity = '0.4';
+        saveState();
+        showToast("⚡ Награда удвоена!");
+    });
+}
+
+function spawnEntities() {
+    const roadMargin = W * 0.12;
+    const roadW = W - roadMargin * 2;
+
+    if (Math.random() < 0.025 + speed * 0.0015) {
+        const laneX = roadMargin + 25 + Math.random() * (roadW - 50);
+        const tooClose = traffic.some(t => Math.abs(t.y - (-80)) < 140 && Math.abs(t.x - laneX) < 55);
+        if (!tooClose) {
+            const colors = ['#ff2a6d', '#05d9e8', '#d300c5', '#ff9e00'];
+            traffic.push({
+                x: laneX,
+                y: -80,
+                w: 32,
+                h: 56,
+                speed: speed * (0.45 + Math.random() * 0.25),
+                color: colors[Math.floor(Math.random() * colors.length)],
+                nearMissed: false
+            });
+        }
+    }
+
+    if (Math.random() < 0.04) {
+        const cx = roadMargin + 25 + Math.random() * (roadW - 50);
+        chipsArr.push({ x: cx, y: -30, r: 9 });
+    }
+}
+
+function createSparks(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8,
+            life: 25 + Math.random() * 15,
+            color
+        });
+    }
+}
+function gameLoop() {
+    if (!gameActive) return;
+
+    hueShift = (hueShift + 3) % 360;
+    speed = Math.min(16, speed + 0.0022);
+    roadOffset = (roadOffset + speed) % 60;
+
+    const gripBonus = 1 + (state.upgrades.grip - 1) * 0.12;
+    const multBonus = (1 + (state.upgrades.mult - 1) * 0.15) * (player.car.bonus || 1);
+    const magnetRange = 65 + (state.upgrades.magnet - 1) * 35 + (magnetTimer > 0 ? 180 : 0);
+
+    if (shieldTimer > 0) shieldTimer--;
+    if (magnetTimer > 0) magnetTimer--;
+
+    if (isHolding) {
+        player.vx += player.dir * 0.65 * gripBonus;
+        player.angle = player.dir * 0.42;
+        combo = Math.min(10, combo + 0.015 * multBonus);
+        score += Math.floor(speed * combo * 0.25);
+    } else {
+        if (Math.abs(player.vx) > 0.5) {
+            player.dir = player.vx > 0 ? -1 : 1;
+        }
+        player.vx *= 0.86;
+        player.angle *= 0.82;
+        combo = Math.max(1.0, combo - 0.01);
+        score += Math.floor(speed * 0.15);
+    }
+
+    player.vx = Math.max(-9 * gripBonus, Math.min(9 * gripBonus, player.vx));
+    player.x += player.vx;
+
+    const roadMargin = W * 0.1;
+    if (player.x < roadMargin + 18) {
+        player.x = roadMargin + 18;
+        player.vx = 2;
+        player.dir = 1;
+    }
+    if (player.x > W - roadMargin - 18) {
+        player.x = W - roadMargin - 18;
+        player.vx = -2;
+        player.dir = -1;
+    }
+
+    updateEngineSound(speed, isHolding);
+
+    const activeTrail = TRAILS.find(t => t.id === state.activeTrail) || TRAILS[0];
+    const rearOffsetX = Math.sin(player.angle) * -22;
+    const rearOffsetY = Math.cos(player.angle) * 22;
+    trailPoints.push({
+        x: player.x + rearOffsetX,
+        y: player.y + rearOffsetY,
+        angle: player.angle,
+        drifting: isHolding,
+        life: 38,
+        hue: hueShift
+    });
+
+    spawnEntities();
+
+    for (let i = chipsArr.length - 1; i >= 0; i--) {
+        const c = chipsArr[i];
+        c.y += speed;
+        const dx = player.x - c.x;
+        const dy = player.y - c.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < magnetRange) {
+            c.x += (dx / dist) * 11;
+            c.y += (dy / dist) * 11;
+        }
+        if (dist < 32) {
+            runChips += 1;
+            score += 50;
+            playSfx('chip');
+            haptic('collect');
+            createSparks(c.x, c.y, '#ffcc00', 6);
+            chipsArr.splice(i, 1);
+            continue;
+        }
+        if (c.y > H + 40) chipsArr.splice(i, 1);
+    }
+
+    for (let i = traffic.length - 1; i >= 0; i--) {
+        const t = traffic[i];
+        t.y += t.speed;
+        const dx = Math.abs(player.x - t.x);
+        const dy = Math.abs(player.y - t.y);
+
+        if (!t.nearMissed && dy < 65 && dx >= 28 && dx < 62) {
+            t.nearMissed = true;
+            combo = Math.min(10, combo + 0.5);
+            score += Math.floor(150 * combo);
+            shakeTime = 8;
+            playSfx('nearmiss');
+            haptic('collect');
+            createSparks((player.x + t.x) / 2, player.y, '#00f3ff', 12);
+        }
+
+        if (dx < 26 && dy < 48) {
+            if (shieldTimer > 0) {
+                createSparks(t.x, t.y, t.color, 20);
+                playSfx('nearmiss');
+                traffic.splice(i, 1);
+                continue;
+            } else {
+                endGame();
+                return;
+            }
+        }
+        if (t.y > H + 80) traffic.splice(i, 1);
+    }
+
+    if (combo > maxCombo) maxCombo = combo;
+    renderFrame(roadMargin, activeTrail);
+    requestAnimationFrame(gameLoop);
+}
+function renderFrame(roadMargin, activeTrail) {
+    ctx.save();
+    if (shakeTime > 0) {
+        shakeTime--;
+        ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    }
+
+    ctx.fillStyle = '#07070f';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0d0f1c';
+    ctx.fillRect(roadMargin, 0, W - roadMargin * 2, H);
+
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = '#00f3ff';
+    ctx.beginPath();
+    ctx.moveTo(roadMargin, 0); ctx.lineTo(roadMargin, H);
+    ctx.moveTo(W - roadMargin, 0); ctx.lineTo(W - roadMargin, H);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([30, 30]);
+    ctx.lineDashOffset = -roadOffset;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (let i = trailPoints.length - 1; i >= 0; i--) {
+        const pt = trailPoints[i];
+        pt.y += speed * 0.85;
+        pt.life--;
+        if (pt.life <= 0) { trailPoints.splice(i, 1); continue; }
+        const alpha = (pt.life / 38) * (pt.drifting ? 0.85 : 0.35);
+        const c1 = activeTrail.color1 === 'RAINBOW' ? `hsl(${pt.hue}, 100%, 55%)` : activeTrail.color1;
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.angle);
+        ctx.fillStyle = c1;
+        ctx.globalAlpha = alpha;
+        ctx.shadowBlur = pt.drifting ? 14 : 4;
+        ctx.shadowColor = c1;
+        ctx.fillRect(-13, -4, 5, 12);
+        ctx.fillRect(8, -4, 5, 12);
+        if (pt.drifting) {
+            ctx.fillStyle = activeTrail.color2;
+            ctx.fillRect(-6, -2, 12, 8);
+        }
+        ctx.restore();
+    }
+
+    chipsArr.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(hueShift * 0.05);
+        ctx.fillStyle = '#ffcc00';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#ffcc00';
+        ctx.fillRect(-c.r / 1.4, -c.r / 1.4, c.r * 1.4, c.r * 1.4);
+        ctx.restore();
+    });
+
+    traffic.forEach(t => drawCar(t.x, t.y, t.w, t.h, 0, '#161829', t.color, false));
+    drawCar(player.x, player.y, player.w, player.h, player.angle, player.car.body, player.car.neon, true);
+
+    if (shieldTimer > 0) {
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 44, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.life--;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life / 35;
+        ctx.fillRect(p.x, p.y, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    document.getElementById('hud-score').textContent = score;
+    document.getElementById('hud-combo').textContent = `x${combo.toFixed(1)} DRIFT`;
+    document.getElementById('hud-chips').textContent = runChips;
+    document.getElementById('hud-status').textContent = shieldTimer > 0 ? "🛡️ ЩИТ АКТИВЕН" : (isHolding ? "🔥 ЗАНОС!" : "УДЕРЖИВАЙ = ЗАНОС");
+}
+
+function drawCar(x, y, w, h, angle, bodyColor, neonColor, isPlayer) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.shadowBlur = isPlayer ? 20 : 12;
+    ctx.shadowColor = neonColor;
+    ctx.fillStyle = bodyColor;
+    ctx.strokeStyle = neonColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(0, 243, 255, 0.28)';
+    ctx.fillRect(-w / 2 + 4, -h / 4, w - 8, 13);
+    ctx.fillStyle = isPlayer ? '#ffffff' : '#ff2a6d';
+    ctx.fillRect(-w / 2 + 4, isPlayer ? -h / 2 + 2 : h / 2 - 4, 6, 3);
+    ctx.fillRect(w / 2 - 10, isPlayer ? -h / 2 + 2 : h / 2 - 4, 6, 3);
+    ctx.restore();
+}
+
+function endGame() {
+    gameActive = false;
+    stopEngineSound();
+    playSfx('crash');
+    haptic('impact');
+    state.chips += runChips;
+    state.gamesPlayed += 1;
+    if (score > state.bestScore) state.bestScore = score;
+    saveState();
+
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('gameover-screen').classList.remove('hidden');
+    document.getElementById('go-score').textContent = score;
+    document.getElementById('go-chips').textContent = runChips;
+    document.getElementById('go-combo').textContent = `x${maxCombo.toFixed(1)}`;
+    document.getElementById('btn-revive').style.display = revivedThisRun ? 'none' : 'flex';
+    document.getElementById('btn-double').style.opacity = '1';
+    triggerInterstitialIfNeeded();
+}
+function showMenu() {
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('menu-screen').classList.remove('hidden');
+    updateUI();
+}
+
+function switchTab(tab) {
+    ['race', 'garage', 'league'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.getElementById('tab-' + tab).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach((b, idx) => {
+        b.classList.toggle('active', ['race', 'garage', 'league'][idx] === tab);
+    });
+}
+
+function updateUI() {
+    document.getElementById('ui-chips').textContent = state.chips;
+    document.getElementById('ui-crowns').textContent = state.crowns;
+    document.getElementById('ui-best').textContent = state.bestScore;
+    document.getElementById('sound-toggle').textContent = state.sound ? '🔊' : '🔇';
+
+    const user = tg?.initDataUnsafe?.user;
+    if (user?.first_name) document.getElementById('ui-username').textContent = user.first_name;
+
+    const activeTrailObj = TRAILS.find(t => t.id === state.activeTrail) || TRAILS[0];
+    document.getElementById('ui-active-trail').textContent = activeTrailObj.name;
+
+    let rank = "Новичок Улиц";
+    if (state.bestScore > 25000) rank = "Король Токио 👑";
+    else if (state.bestScore > 10000) rank = "Мастер Заноса 🔥";
+    else if (state.bestScore > 3000) rank = "Уличный Гонщик ⚡";
+    document.getElementById('ui-rank').textContent = rank;
+    document.getElementById('prize-pool-card').style.display = state.admin.leagueEnabled ? 'block' : 'none';
+
+    renderUpgrades();
+    renderGarage();
+}
+
+function renderUpgrades() {
+    const list = [
+        { key: 'grip', name: 'Контроль заноса', desc: 'Резкость и угол дрифта' },
+        { key: 'magnet', name: 'Магнит чипов', desc: 'Радиус притяжения кристаллов' },
+        { key: 'mult', name: 'Множитель очков', desc: 'Быстрый рост комбо' }
+    ];
+    const container = document.getElementById('upgrades-list');
+    container.innerHTML = '';
+    list.forEach(u => {
+        const lvl = state.upgrades[u.key];
+        const cost = lvl * 200;
+        container.innerHTML += `
+            <div class="item-row">
+                <div class="item-info">
+                    <span class="item-name">${u.name} (Ур. ${lvl}/10)</span>
+                    <span class="item-desc">${u.desc}</span>
+                </div>
+                <button class="mini-btn" onclick="buyUpgrade('${u.key}', ${cost})">${lvl >= 10 ? 'MAX' : cost + ' ⚡'}</button>
+            </div>`;
+    });
+}
+
+function buyUpgrade(key, cost) {
+    if (state.upgrades[key] >= 10) return;
+    if (state.chips < cost) { showToast("Недостаточно чипов ⚡"); return; }
+    state.chips -= cost;
+    state.upgrades[key] += 1;
+    haptic('success');
+    saveState();
+}
+
+function renderGarage() {
+    const tContainer = document.getElementById('trails-list');
+    tContainer.innerHTML = '';
+    TRAILS.forEach(t => {
+        const unlocked = state.unlockedTrails.includes(t.id);
+        const equipped = state.activeTrail === t.id;
+        const icon = t.currency === 'chips' ? '⚡' : '👑';
+        const btnText = equipped ? 'ВЫБРАНО' : (unlocked ? 'НАДЕТЬ' : `${t.price} ${icon}`);
+        const btnClass = equipped ? 'mini-btn equipped' : (unlocked ? 'mini-btn' : 'mini-btn locked');
+        tContainer.innerHTML += `
+            <div class="item-row">
+                <div class="item-info">
+                    <span class="item-name" style="color:${t.color1 === 'RAINBOW' ? '#ff007f' : t.color1}">${t.name}</span>
+                    <span class="item-desc">${t.desc}</span>
+                </div>
+                <button class="${btnClass}" onclick="selectOrBuyTrail('${t.id}')">${btnText}</button>
+            </div>`;
+    });
+
+    const cContainer = document.getElementById('cars-list');
+    cContainer.innerHTML = '';
+    CARS.forEach(c => {
+        const unlocked = state.unlockedCars.includes(c.id);
+        const equipped = state.activeCar === c.id;
+        const icon = c.currency === 'chips' ? '⚡' : '👑';
+        const btnText = equipped ? 'В ГАРАЖЕ' : (unlocked ? 'ВЫБРАТЬ' : `${c.price} ${icon}`);
+        const btnClass = equipped ? 'mini-btn equipped' : (unlocked ? 'mini-btn' : 'mini-btn locked');
+        cContainer.innerHTML += `
+            <div class="item-row">
+                <div class="item-info">
+                    <span class="item-name">${c.name}</span>
+                    <span class="item-desc">${c.desc}</span>
+                </div>
+                <button class="${btnClass}" onclick="selectOrBuyCar('${c.id}')">${btnText}</button>
+            </div>`;
+    });
+}
+
+function selectOrBuyTrail(id) {
+    const t = TRAILS.find(x => x.id === id);
+    if (state.unlockedTrails.includes(id)) { state.activeTrail = id; saveState(); return; }
+    if (state[t.currency] < t.price) { showToast("Не хватает валюты!"); return; }
+    state[t.currency] -= t.price;
+    state.unlockedTrails.push(id);
+    state.activeTrail = id;
+    haptic('success');
+    saveState();
+}
+
+function selectOrBuyCar(id) {
+    const c = CARS.find(x => x.id === id);
+    if (state.unlockedCars.includes(id)) { state.activeCar = id; saveState(); return; }
+    if (state[c.currency] < c.price) { showToast("Не хватает валюты!"); return; }
+    state[c.currency] -= c.price;
+    state.unlockedCars.push(id);
+    state.activeCar = id;
+    haptic('success');
+    saveState();
+}
+
+function watchAdForPack() {
+    triggerRewardedAd(() => {
+        state.chips += 250;
+        state.crowns += 2;
+        saveState();
+        showToast("+250 ⚡ и +2 👑 начислено!");
+    });
+}
+
+function inviteFriend() {
+    const url = `https://t.me{CONFIG.botUsername}?start=ref_${currentUserId || 'player'}`;
+    const text = `🏎️ Зацени мой дрифт в NEON DRIFT: OVERDRIVE! Попробуй побить мой рекорд ${state.bestScore}!`;
+    if (tg) tg.openTelegramLink(`https://t.me{encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+    setTimeout(() => { state.crowns += 5; saveState(); showToast("+5 👑 за приглашение друга!"); }, 2000);
+}
+
+function shareScore() {
+    const url = `https://t.me{CONFIG.botUsername}`;
+    const text = `🔥 Я набрал ${score} очков (комбо x${maxCombo.toFixed(1)}) в NEON DRIFT! Сможешь больше?`;
+    if (tg) tg.openTelegramLink(`https://t.me{encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+}
+
+document.getElementById('sound-toggle').onclick = () => { state.sound = !state.sound; saveState(); };
+
+function toggleAdmin(show) {
+    if (!isAdminUser) return;
+    const modal = document.getElementById('admin-modal');
+    if (show) {
+        document.getElementById('adm-ads-enabled').checked = state.admin.adsEnabled;
+        document.getElementById('adm-inter-freq').value = state.admin.interFreq;
+        document.getElementById('adm-league-enabled').checked = state.admin.leagueEnabled;
+        modal.classList.remove('hidden');
+    } else {
+        modal.classList.add('hidden');
+    }
+}
+
+function saveAdminConfig() {
+    if (!isAdminUser) return;
+    state.admin.adsEnabled = document.getElementById('adm-ads-enabled').checked;
+    state.admin.interFreq = parseInt(document.getElementById('adm-inter-freq').value) || 0;
+    state.admin.leagueEnabled = document.getElementById('adm-league-enabled').checked;
+    saveState();
+    showToast("Настройки админа сохранены");
+}
+
+function adminAddCurrency(chips, crowns) {
+    if (!isAdminUser) return;
+    state.chips += chips; state.crowns += crowns; saveState(); showToast("Валюта начислена!");
+}
+
+function adminUnlockAll() {
+    if (!isAdminUser) return;
+    state.unlockedTrails = TRAILS.map(t => t.id);
+    state.unlockedCars = CARS.map(c => c.id);
+    saveState(); showToast("Весь гараж и шлейфы открыты!");
+}
+
+function adminResetSave() {
+    if (!isAdminUser) return;
+    localStorage.removeItem('neon_drift_save'); location.reload();
+}
+
+updateUI();
+</script>
+</body>
+</html>
