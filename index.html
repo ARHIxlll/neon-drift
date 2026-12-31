@@ -273,11 +273,9 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script>
-if (!location.search.includes('nocache=')) {
+<script>if (!location.search.includes('nocache=')) {
     location.replace(location.pathname + '?nocache=' + Date.now());
 }
-
 (function() {
     const s1 = document.createElement('script');
     s1.src = ['https://', 'telegram.org', '/js/telegram-web-app.js'].join('');
