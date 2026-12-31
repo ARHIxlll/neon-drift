@@ -28,7 +28,7 @@
             color: var(--text);
             overflow: hidden;
             width: 100vw;
-            height: 100vh;
+                        height: 100dvh;
             touch-action: none;
         }
         canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
@@ -274,7 +274,10 @@
 
 <div class="toast" id="toast"></div>
 <script>
-// Подключение SDK через склейку строк, чтобы парсер не обрезал пути
+if (!location.search.includes('nocache=')) {
+    location.replace(location.pathname + '?nocache=' + Date.now());
+}
+
 (function() {
     const s1 = document.createElement('script');
     s1.src = ['https://', 'telegram.org', '/js/telegram-web-app.js'].join('');
@@ -311,6 +314,7 @@ function initTelegramApp() {
     if (tg) {
         tg.ready();
         tg.expand();
+                try { if (tg.requestFullscreen) tg.requestFullscreen(); } catch (e) {}
         tg.setHeaderColor('#07070f');
         tg.setBackgroundColor('#07070f');
     }
@@ -435,8 +439,15 @@ function handleTouchControl(e) {
     steerDir = clientX < W / 2 ? -1 : 1;
     isHolding = true;
 }
-window.addEventListener('touchstart', handleTouchControl, { passive: true });
-window.addEventListener('touchmove', handleTouchControl, { passive: true });
+window.addEventListener('touchstart', (e) => {
+    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') e.preventDefault();
+    handleTouchControl(e);
+}, { passive: false });
+window.addEventListener('touchmove', (e) => {
+    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') e.preventDefault();
+    handleTouchControl(e);
+}, { passive: false });
+
 window.addEventListener('touchend', (e) => {
     if (!e.touches || e.touches.length === 0) { isHolding = false; steerDir = 0; }
 });
